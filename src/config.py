@@ -9,6 +9,8 @@ class Settings(BaseSettings):
     # TODO Admin user IDs
     ADMIN_IDS: List[int] = []
 
+    LOG_LEVEL: str = "ERROR"
+
     # TODO Redis ??
     REDIS_HOST: str = "localhost"
     REDIS_PORT: int = 6379
@@ -16,7 +18,7 @@ class Settings(BaseSettings):
 
     # Poll settings
     POLL_DURATION: int = 60  # seconds
-    POLL_OPTIONS_COUNT: int = 4
+    POLL_OPTIONS_COUNT: int = 4  # ? TODO POLL_OPTIONS_COUNT
 
     class Config:
         env_file = ".env"
