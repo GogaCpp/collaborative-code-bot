@@ -2,7 +2,6 @@ import logging
 from telegram.ext import ApplicationBuilder, CommandHandler
 
 from src.bot.handlers.command_handlers import CommandHandlers
-# from src.bot.handlers.poll_handlers import PollHandlers
 from src.bot.services.poll_service import PollService
 from src.bot.services.storage_service import StorageService
 from src.config import settings
@@ -14,16 +13,19 @@ class PollBot:
         self.storage = StorageService()
         self.poll_service = PollService(self.storage)
         self.command_handlers = CommandHandlers(self.poll_service)
-        # self.poll_handlers = PollHandlers(self.poll_service)
 
         self.application = ApplicationBuilder().token(self.token).build()
 
     def setup_handlers(self):
         self.application.add_handler(CommandHandler("start", self.command_handlers.start))
-        self.application.add_handler(CommandHandler("poll", self.command_handlers.create_poll))
-        self.application.add_handler(CommandHandler("close_poll", self.command_handlers.close_poll))
-
-        # self.application.add_handler(PollHandler(self.poll_handlers.receive_poll_answer))
+        self.application.add_handler(CommandHandler("next", self.command_handlers.next_poll))
+        self.application.add_handler(CommandHandler("sendnow", self.command_handlers.close_poll))
+        self.application.add_handler(CommandHandler("code", self.command_handlers.show_code))
+        self.application.add_handler(CommandHandler("code_completed", self.command_handlers.complete_code))
+        self.application.add_handler(CommandHandler("health", self.command_handlers.health_check))
+        self.application.add_handler(CommandHandler("help", self.command_handlers.help_command))
+        self.application.add_handler(CommandHandler("logs", self.command_handlers.show_logs))
+        self.application.add_handler(CommandHandler("alllogs", self.command_handlers.send_all_logs))
 
         self.application.add_error_handler(self.error_handler)
 

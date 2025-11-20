@@ -1,15 +1,14 @@
 import logging
-from typing import Dict, Optional, Tuple
 
 from src.models.models import PollDataModel
 
 
 class StorageService:
     def __init__(self):
-        self.active_polls: Dict[str, PollDataModel] = {}
-        self.poll_results: Dict[int, str] = {}  # chat_id -> accumulated code
+        self.active_polls: dict[str, PollDataModel] = {}
+        self.poll_results: dict[int, str] = {}
 
-    def add_active_poll(self, poll_id: str, poll_data: Dict) -> bool:
+    def add_active_poll(self, poll_id: str, poll_data: dict) -> bool:
         try:
             validated_data = PollDataModel(**poll_data)
             self.active_polls[poll_id] = validated_data
@@ -24,7 +23,7 @@ class StorageService:
             return True
         return False
 
-    def get_active_poll_by_chat(self, chat_id: int) -> Tuple[Optional[str], Optional[PollDataModel]]:
+    def get_active_poll_by_chat(self, chat_id: int) -> tuple[str | None, PollDataModel | None]:
         for poll_id, poll_info in self.active_polls.items():
             if poll_info.chat_id == chat_id:
                 return poll_id, poll_info
@@ -38,7 +37,7 @@ class StorageService:
             if chat_id not in self.poll_results:
                 self.poll_results[chat_id] = ""
 
-            self.poll_results[chat_id] += '\n' + result.strip()
+            self.poll_results[chat_id] += '\n' + result
             return True
 
         except Exception as e:
@@ -54,5 +53,5 @@ class StorageService:
             return True
         return False
 
-    def get_all_active_polls(self) -> Dict[str, PollDataModel]:
+    def get_all_active_polls(self) -> dict[str, PollDataModel]:
         return self.active_polls.copy()

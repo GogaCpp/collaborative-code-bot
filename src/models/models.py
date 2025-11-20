@@ -1,5 +1,5 @@
 from pydantic import BaseModel, Field
-from typing import Dict, Any, List, Optional
+from typing import Any, Optional
 from datetime import datetime
 
 
@@ -12,7 +12,7 @@ class PollDataModel(BaseModel):
     message_id: int = Field(..., gt=0)
     chat_id: int = Field(...)
     question: str = Field(..., min_length=1, max_length=300)
-    options: List[str] = Field(..., min_items=2, max_items=10)
+    options: list[str] = Field(..., min_items=2, max_items=10)
     start_time: datetime
     duration: int = Field(..., ge=5, le=3600)
     creator_id: Optional[int] = Field(None, gt=0)
@@ -32,7 +32,7 @@ class PollResultModel(BaseModel):
 
 class CreatePollRequest(BaseModel):
     question: str = Field(..., min_length=1, max_length=300)
-    options: List[str] = Field(..., min_items=2, max_items=10)
+    options: list[str] = Field(..., min_items=2, max_items=10)
     duration: Optional[int] = Field(default=None, ge=5, le=3600)
     is_anonymous: bool = Field(default=False)
     allows_multiple_answers: bool = Field(default=False)
@@ -41,4 +41,4 @@ class CreatePollRequest(BaseModel):
 class BotResponse(BaseModel):
     success: bool
     message: str
-    data: Optional[Dict[str, Any]] = None
+    data: Optional[dict[str, Any]] = None

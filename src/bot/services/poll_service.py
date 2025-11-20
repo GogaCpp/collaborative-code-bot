@@ -7,12 +7,14 @@ from telegram import Poll, Update
 from src.bot.services.storage_service import StorageService
 from src.models.models import CreatePollRequest, BotResponse
 from src.config import settings
+from src.bot.services.llm_service import OllamaLangChainService
 
 
 class PollService:
     def __init__(self, storage: StorageService):
         self.storage = storage
         self.duration = settings.POLL_DURATION
+        self.llm_service = OllamaLangChainService()
 
     async def create_poll(self, update: Update, application) -> BotResponse:
         chat_id = update.effective_chat.id
@@ -33,9 +35,11 @@ class PollService:
                 parse_mode='MarkdownV2'
             )
 
+            llm_options = self.llm_service.generate_code_options(current_results)
+
             poll_request = CreatePollRequest(
-                question="Дополните код",
-                options=["Python", "JavaScript", "Java", "C++", "Go"],
+                question="Выберите следующую строку кода:",
+                options=llm_options,
                 duration=self.duration
             )
 
@@ -92,8 +96,7 @@ class PollService:
                 message="В этом чате нет активных опросов."
             )
 
-        # TODO ADMIN
-        if (poll_info.creator_id != user_id and user_id not in settings.admin_ids):
+        if (poll_info.creator_id != user_id and user_id not in settings.ADMIN_IDS):
             return BotResponse(
                 success=False,
                 message="Только создатель опроса или администратор может его закрыть."
@@ -148,17 +151,17 @@ class PollService:
             current_results = self.storage.get_poll_results(chat_id)
             code = f"КОД:\n```python{current_results}\n```"
 
-            # Отправляем код
             await bot.send_message(
                 chat_id=chat_id,
                 text=code,
                 parse_mode='MarkdownV2'
             )
 
-            # Создаем новый опрос
+            llm_options = self.llm_service.generate_code_options(current_results)
+
             poll_request = CreatePollRequest(
-                question="Дополните код",
-                options=["Python", "JavaScript", "Java", "C++", "Go"],
+                question="Выберите следующую строку кода:",
+                options=llm_options,
                 duration=self.duration
             )
 
@@ -227,3 +230,60 @@ class PollService:
         except Exception as e:
             logging.error(f"Ошибка при сборе результатов: {e}")
             return False
+
+    async def complete_code(self, update: Update, application) -> BotResponse:
+        chat_id = update.effective_chat.id
+
+        if update.effective_user.id not in settings.ADMIN_IDS:
+            return BotResponse(
+                success=False,
+                message="Только администраторы могут использовать эту команду."
+            )
+
+        try:
+            current_code = self.storage.get_poll_results(chat_id)
+
+            if not current_code or current_code.strip() == "":
+                return BotResponse(
+                    success=False,
+                    message="Нет сгенерированного кода для завершения."
+                )
+
+            completed_code = self.llm_service.complete_code(current_code)
+
+            success = self.storage.add_poll_result(chat_id, completed_code)
+            if not success:
+                return BotResponse(
+                    success=False,
+                    message="Не удалось сохранить завершенный код."
+                )
+
+            await update.message.reply_text(
+                text=f"Завершенный код:\n```python\n{completed_code}\n```",
+                parse_mode='MarkdownV2'
+            )
+
+            filename = f"completed_code_{chat_id}.py"
+            with open(filename, 'w', encoding='utf-8') as f:
+                f.write(completed_code)
+
+            with open(filename, 'rb') as f:
+                await update.message.reply_document(
+                    document=f,
+                    filename=filename
+                )
+
+            import os
+            os.remove(filename)
+
+            return BotResponse(
+                success=True,
+                message="Код успешно завершен!"
+            )
+
+        except Exception as e:
+            logging.error(f"Ошибка при завершении кода: {e}")
+            return BotResponse(
+                success=False,
+                message=f"Ошибка при завершении кода: {e}"
+            )
