@@ -1,6 +1,7 @@
 # Custom 
 struct.txt
-
+test.py
+poll_bot.db
 
 # Byte-compiled / optimized / DLL files
 __pycache__/
